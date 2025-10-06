@@ -121,7 +121,8 @@ console.log('Expire time:', user.resetPasswordExpire);
 
 
     // ✅ Use backend URL instead of frontend URL for Postman testing
-    const resetUrl = `${process.env.BACKEND_URL}/api/auth/reset-password/${resetToken}`;
+    const resetUrl = `${process.env.FRONTEND_URL}/updatepassword/${resetToken}`;
+
     const message = `Click the link below to reset your password:\n\n${resetUrl}\n\nIf you didn't request this, ignore it.`;
 
     await sendEmail({
