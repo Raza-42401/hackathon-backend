@@ -95,6 +95,9 @@ const logout = async (req, res) => {
 // ===============================
 // FORGOT PASSWORD
 // ===============================
+// ===============================
+// FORGOT PASSWORD
+// ===============================
 const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
@@ -106,14 +109,19 @@ const forgotPassword = async (req, res) => {
     if (!user)
       return res.status(404).json({ success: false, message: 'No user found with that email' });
 
-    const resetToken = crypto.randomBytes(20).toString('hex');
-    const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+    const resetToken = crypto.randomBytes(20).toString('hex'); // plain token
+const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex'); // save in DB
 
     user.resetPasswordToken = hashedToken;
     user.resetPasswordExpire = Date.now() + 60 * 60 * 1000;
     await user.save({ validateBeforeSave: false });
+    console.log('Hashed token saved in DB:', user.resetPasswordToken);
+console.log('Expire time:', user.resetPasswordExpire);
 
-    const resetUrl = `${process.env.FRONTEND_URL}/auth/reset-password/${resetToken}`;
+
+
+    // ✅ Use backend URL instead of frontend URL for Postman testing
+    const resetUrl = `${process.env.BACKEND_URL}/api/auth/reset-password/${resetToken}`;
     const message = `Click the link below to reset your password:\n\n${resetUrl}\n\nIf you didn't request this, ignore it.`;
 
     await sendEmail({
@@ -130,19 +138,22 @@ const forgotPassword = async (req, res) => {
   }
 };
 
+
 // ===============================
 // RESET PASSWORD
 // ===============================
 const resetPassword = async (req, res) => {
   try {
     const { token } = req.params;
-    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+console.log('Token from URL:', token); // token jo Postman me bheja
+console.log('Hashed token:', hashedToken); // hashed token
+const user = await User.findOne({
+  resetPasswordToken: hashedToken,
+  resetPasswordExpire: { $gt: Date.now() },
+}).select('+resetPasswordToken');
 
-    const user = await User.findOne({
-      resetPasswordToken: hashedToken,
-      resetPasswordExpire: { $gt: Date.now() },
-    });
-
+console.log('User found:', user);
     if (!user)
       return res.status(400).json({ success: false, message: 'Invalid or expired token' });
 
@@ -154,6 +165,9 @@ const resetPassword = async (req, res) => {
     user.resetPasswordToken = undefined;
     user.resetPasswordExpire = undefined;
     await user.save();
+    console.log('Current time:', Date.now());
+console.log('Reset expire:', user?.resetPasswordExpire);
+
 
     return res.json({ success: true, message: 'Password reset successfully' });
   } catch (err) {
