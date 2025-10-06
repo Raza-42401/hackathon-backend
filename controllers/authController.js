@@ -37,7 +37,6 @@ const register = async (req, res) => {
       message: 'Registered successfully. Please login.',
     });
   } catch (err) {
-    console.error('Register Error:', err);
     return res.status(500).json({ success: false, message: 'Server error during registration' });
   }
 };
@@ -74,7 +73,6 @@ const login = async (req, res) => {
       },
     });
   } catch (err) {
-    console.error('Login Error:', err);
     return res.status(500).json({ success: false, message: 'Server error during login' });
   }
 };
@@ -87,14 +85,10 @@ const logout = async (req, res) => {
     res.cookie('token', '', { maxAge: 0 });
     return res.json({ success: true, message: 'Logged out successfully' });
   } catch (err) {
-    console.error('Logout Error:', err);
     return res.status(500).json({ success: false, message: 'Server error' });
   }
 };
 
-// ===============================
-// FORGOT PASSWORD
-// ===============================
 // ===============================
 // FORGOT PASSWORD
 // ===============================
@@ -115,8 +109,6 @@ const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex')
     user.resetPasswordToken = hashedToken;
     user.resetPasswordExpire = Date.now() + 60 * 60 * 1000;
     await user.save({ validateBeforeSave: false });
-    console.log('Hashed token saved in DB:', user.resetPasswordToken);
-console.log('Expire time:', user.resetPasswordExpire);
 
 
 
@@ -135,7 +127,6 @@ console.log('Expire time:', user.resetPasswordExpire);
 
     return res.json({ success: true, message: 'Password reset email sent successfully' });
   } catch (err) {
-    console.error('Forgot Password Error:', err);
     return res.status(500).json({ success: false, message: 'Error sending reset email' });
   }
 };
@@ -148,14 +139,11 @@ const resetPassword = async (req, res) => {
   try {
     const { token } = req.params;
 const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
-console.log('Token from URL:', token); // token jo Postman me bheja
-console.log('Hashed token:', hashedToken); // hashed token
 const user = await User.findOne({
   resetPasswordToken: hashedToken,
   resetPasswordExpire: { $gt: Date.now() },
 }).select('+resetPasswordToken');
 
-console.log('User found:', user);
     if (!user)
       return res.status(400).json({ success: false, message: 'Invalid or expired token' });
 
@@ -167,13 +155,9 @@ console.log('User found:', user);
     user.resetPasswordToken = undefined;
     user.resetPasswordExpire = undefined;
     await user.save();
-    console.log('Current time:', Date.now());
-console.log('Reset expire:', user?.resetPasswordExpire);
-
 
     return res.json({ success: true, message: 'Password reset successfully' });
   } catch (err) {
-    console.error('Reset Password Error:', err);
     return res.status(500).json({ success: false, message: 'Server error' });
   }
 };
@@ -202,7 +186,6 @@ const updatePassword = async (req, res) => {
 
     return res.json({ success: true, message: 'Password updated successfully' });
   } catch (err) {
-    console.error('Update Password Error:', err);
     return res.status(500).json({ success: false, message: 'Server error' });
   }
 };
@@ -214,7 +197,6 @@ const getMe = async (req, res) => {
   try {
     return res.json({ success: true, user: req.user });
   } catch (err) {
-    console.error('GetMe Error:', err);
     return res.status(500).json({ success: false, message: 'Server error' });
   }
 };
