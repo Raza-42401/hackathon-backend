@@ -125,11 +125,12 @@ console.log('Expire time:', user.resetPasswordExpire);
     const message = `Click the link below to reset your password:\n\n${resetUrl}\n\nIf you didn't request this, ignore it.`;
 
     await sendEmail({
-      to: user.email,
-      subject: 'Password Reset Request',
-      text: message,
-      html: `<p>Click to reset password (valid for 1 hour): <a href="${resetUrl}">${resetUrl}</a></p>`,
-    });
+  to: user.email,
+  subject: 'Reset Your Password - My Ecom',
+  name: user.name,
+  resetUrl: resetUrl
+});
+
 
     return res.json({ success: true, message: 'Password reset email sent successfully' });
   } catch (err) {
