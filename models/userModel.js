@@ -25,6 +25,10 @@ const userSchema = new mongoose.Schema(
       enum: ['user', 'admin'],
       default: 'user',
     },
+        avatar: {
+      type: String,
+      default: null, // 👈 added for Google photo
+    },
     resetPasswordToken: { type: String, select: false }, // FOR RESET PASSWORD
     resetPasswordExpire: Date, // FOR RESET PASSWORD
   },
