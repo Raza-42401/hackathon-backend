@@ -16,19 +16,35 @@ db.then(() => console.log('MongoDB connected successfully'))
   .catch(err => console.error('MongoDB connection error:', err.message));
 
 // ------------------ Session Store ------------------
+// app.use(
+//   session({
+//     secret: process.env.JWT_SECRET,
+//     resave: false,
+//     saveUninitialized: false,
+//     store: new session.MemoryStore(), // Use memory store directly
+//     cookie: {
+//       maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+//       secure: process.env.NODE_ENV === 'development' ? false : true,
+//       sameSite: 'lax',
+//     },
+//   })
+// );
+
 app.use(
   session({
     secret: process.env.JWT_SECRET,
     resave: false,
     saveUninitialized: false,
-    store: new session.MemoryStore(), // Use memory store directly
+    store: new session.MemoryStore(),
     cookie: {
       maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-      secure: process.env.NODE_ENV === 'development' ? false : true,
-      sameSite: 'lax',
+      secure: true,          // HTTPS required
+      sameSite: 'none',      // cross-site allowed
+      httpOnly: true,        // JS cannot access
     },
   })
 );
+
 
 // ------------------ Passport Middleware ------------------
 app.use(passport.initialize());
