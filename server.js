@@ -30,6 +30,7 @@ db.then(() => console.log('MongoDB connected successfully'))
 //   })
 // );
 
+// Update code
 app.use(
   session({
     secret: process.env.JWT_SECRET,
