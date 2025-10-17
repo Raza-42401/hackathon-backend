@@ -37,10 +37,10 @@ app.use(
     saveUninitialized: false,
     store: new session.MemoryStore(),
     cookie: {
-      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-      secure: true,          // HTTPS required
-      sameSite: 'none',      // cross-site allowed
-      httpOnly: true,        // JS cannot access
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      secure: process.env.NODE_ENV === 'production', // HTTPS in production
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      httpOnly: true,
     },
   })
 );
