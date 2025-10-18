@@ -7,6 +7,10 @@ const authRoutes = require('./routes/authRoutes');
 const seedAdmin = require('./utils/seedAdmin');
 const session = require('express-session');
 const passport = require('passport');
+const uploadRoutes = require("./routes/uploadRoutes");
+const vitalsRoutes = require("./routes/vitalsRoutes");
+const reportRoutes = require("./routes/reportRoutes");
+
 
 const app = express();
 
@@ -14,21 +18,6 @@ const app = express();
 const db = connectDB();
 db.then(() => console.log('MongoDB connected successfully'))
   .catch(err => console.error('MongoDB connection error:', err.message));
-
-// ------------------ Session Store ------------------
-// app.use(
-//   session({
-//     secret: process.env.JWT_SECRET,
-//     resave: false,
-//     saveUninitialized: false,
-//     store: new session.MemoryStore(), // Use memory store directly
-//     cookie: {
-//       maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-//       secure: process.env.NODE_ENV === 'development' ? false : true,
-//       sameSite: 'lax',
-//     },
-//   })
-// );
 
 // Update code
 app.use(
@@ -51,6 +40,7 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 
+
 // ------------------ Middlewares ------------------
 app.use(express.json());
 app.use(cookieParser());
@@ -65,6 +55,9 @@ app.use(cors({
 
 // ------------------ Routes ------------------
 app.use('/api/auth', authRoutes);
+app.use("/api/upload", uploadRoutes);
+app.use("/api/vitals", vitalsRoutes);
+app.use("/api/reports", reportRoutes);
 
 // ------------------ Seed Admin User Once ------------------
 seedAdmin();

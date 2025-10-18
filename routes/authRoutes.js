@@ -1,10 +1,12 @@
+
+
 // routes/authRoutes.js
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const passport = require('passport');
-const crypto = require('crypto');
-const User = require('../models/userModel');
-const { sendTokenAsCookie } = require('../utils/generateToken');
+const passport = require("passport");
+const crypto = require("crypto");
+const User = require("../models/userModel");
+const { sendTokenAsCookie } = require("../utils/generateToken");
 const {
   register,
   login,
@@ -13,9 +15,10 @@ const {
   resetPassword,
   updatePassword,
   getMe,
-} = require('../controllers/authController');
-const { protect, isAdmin } = require('../middlewares/authMiddleware');
-const GoogleStrategy = require('passport-google-oauth20').Strategy;
+} = require("../controllers/authController");
+const { protect } = require("../middlewares/authMiddleware"); // ✅ only protect imported now
+const GoogleStrategy = require("passport-google-oauth20").Strategy;
+const jwt = require("jsonwebtoken");
 
 // =====================================
 // GOOGLE STRATEGY CONFIG
@@ -35,13 +38,13 @@ passport.use(
         let user = await User.findOne({ email });
 
         if (!user) {
-          // New Google user
+          // Create new Google user
           user = await User.create({
             name: profile.displayName,
             email,
-            password: crypto.randomBytes(16).toString('hex'),
-            role: 'user',
-            avatar: photo, // ✅ Save photo
+            password: crypto.randomBytes(16).toString("hex"),
+            role: "user",
+            avatar: photo,
           });
         } else {
           // Update avatar if missing
@@ -53,7 +56,6 @@ passport.use(
 
         return done(null, user);
       } catch (err) {
-        console.error('Google Strategy Error:', err);
         return done(err, null);
       }
     }
@@ -71,21 +73,22 @@ passport.deserializeUser(async (id, done) => {
 // =====================================
 
 // Public routes
-router.post('/register', register);
-router.post('/login', login);
-router.post('/forgot-password', forgotPassword);
-router.post('/reset-password/:token', resetPassword);
-router.post('/logout', logout);
+router.post("/register", register);
+router.post("/login", login);
+router.post("/forgot-password", forgotPassword);
+router.post("/reset-password/:token", resetPassword);
+router.post("/logout", logout);
 
-// Protected routes
-router.get('/me', protect, getMe);
-router.put('/update-password', protect, updatePassword);
+// ✅ Protected user routes
+router.get("/me", protect, getMe);
+router.put("/update-password", protect, updatePassword);
 
-// Admin route (for testing)
-router.get('/admin-only', protect, isAdmin, (req, res) => {
+// ✅ Example route: Logged-in users only (replaces admin route)
+router.get("/dashboard", protect, (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'Admin access granted ✅',
+    message: `Welcome ${req.user.name}! You are logged in.`,
+    user: req.user,
   });
 });
 
@@ -93,77 +96,50 @@ router.get('/admin-only', protect, isAdmin, (req, res) => {
 // GOOGLE AUTH ROUTES
 // =====================================
 router.get(
-  '/google',
-  passport.authenticate('google', {
-    scope: ['profile', 'email'],
-    prompt: 'select_account',
+  "/google",
+  passport.authenticate("google", {
+    scope: ["profile", "email"],
+    prompt: "select_account",
   })
 );
 
-// router.get(
-//   '/google/callback',
-//   passport.authenticate('google', {
-//     session: false,
-//     failureRedirect: '/login',
-//   }),
-//   (req, res) => {
-//     const user = req.user;
-//     if (!user) {
-//       return res.status(500).json({ success: false, message: 'User authentication failed' });
-//     }
-
-//     try {
-//       // ✅ Set JWT cookie
-//       sendTokenAsCookie(res, user);
-
-//       // ✅ Redirect with all info including image
-//       const redirectUrl = `${process.env.FRONTEND_URL}/auth/success?name=${encodeURIComponent(
-//         user.name
-//       )}&email=${encodeURIComponent(user.email)}&image=${encodeURIComponent(user.avatar || '')}`;
-
-//       console.log('Redirecting to:', redirectUrl);
-//       return res.redirect(redirectUrl);
-//     } catch (err) {
-//       console.error('Redirect Error:', err);
-//       res.status(500).json({ success: false, message: 'Failed to redirect' });
-//     }
-//   }
-// );
-
-// routes/authRoutes.js - ONLY CHANGE GOOGLE CALLBACK
 router.get(
-  '/google/callback',
-  passport.authenticate('google', {
+  "/google/callback",
+  passport.authenticate("google", {
     session: false,
-    failureRedirect: '/login',
+    failureRedirect: "/login",
   }),
   (req, res) => {
     const user = req.user;
     if (!user) {
-      return res.status(500).json({ success: false, message: 'User authentication failed' });
+      return res
+        .status(500)
+        .json({ success: false, message: "User authentication failed" });
     }
 
     try {
-      // ✅ Generate token
-      const token = require('jsonwebtoken').sign(
+      // ✅ Generate JWT token
+      const token = jwt.sign(
         { id: user._id, role: user.role },
         process.env.JWT_SECRET,
-        { expiresIn: '7d' }
+        { expiresIn: "7d" }
       );
 
-      // ✅ Set JWT cookie (backend domain ke liye)
+      // ✅ Set cookie in backend
       sendTokenAsCookie(res, user);
 
-      // ✅ Redirect with TOKEN + all info
+      // ✅ Redirect to frontend (admin page since user logged in)
       const redirectUrl = `${process.env.FRONTEND_URL}/auth/success?name=${encodeURIComponent(
         user.name
-      )}&email=${encodeURIComponent(user.email)}&image=${encodeURIComponent(user.avatar || '')}&token=${token}&role=${user.role}`;
+      )}&email=${encodeURIComponent(
+        user.email
+      )}&image=${encodeURIComponent(
+        user.avatar || ""
+      )}&token=${token}&role=${user.role}`;
 
-      console.log('Redirecting to:', redirectUrl);
       return res.redirect(redirectUrl);
     } catch (err) {
-      console.error('Redirect Error:', err);
-      res.status(500).json({ success: false, message: 'Failed to redirect' });
+      res.status(500).json({ success: false, message: "Failed to redirect" });
     }
   }
 );
