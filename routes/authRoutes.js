@@ -100,6 +100,37 @@ router.get(
   })
 );
 
+// router.get(
+//   '/google/callback',
+//   passport.authenticate('google', {
+//     session: false,
+//     failureRedirect: '/login',
+//   }),
+//   (req, res) => {
+//     const user = req.user;
+//     if (!user) {
+//       return res.status(500).json({ success: false, message: 'User authentication failed' });
+//     }
+
+//     try {
+//       // ✅ Set JWT cookie
+//       sendTokenAsCookie(res, user);
+
+//       // ✅ Redirect with all info including image
+//       const redirectUrl = `${process.env.FRONTEND_URL}/auth/success?name=${encodeURIComponent(
+//         user.name
+//       )}&email=${encodeURIComponent(user.email)}&image=${encodeURIComponent(user.avatar || '')}`;
+
+//       console.log('Redirecting to:', redirectUrl);
+//       return res.redirect(redirectUrl);
+//     } catch (err) {
+//       console.error('Redirect Error:', err);
+//       res.status(500).json({ success: false, message: 'Failed to redirect' });
+//     }
+//   }
+// );
+
+// routes/authRoutes.js - ONLY CHANGE GOOGLE CALLBACK
 router.get(
   '/google/callback',
   passport.authenticate('google', {
@@ -113,13 +144,20 @@ router.get(
     }
 
     try {
-      // ✅ Set JWT cookie
+      // ✅ Generate token
+      const token = require('jsonwebtoken').sign(
+        { id: user._id, role: user.role },
+        process.env.JWT_SECRET,
+        { expiresIn: '7d' }
+      );
+
+      // ✅ Set JWT cookie (backend domain ke liye)
       sendTokenAsCookie(res, user);
 
-      // ✅ Redirect with all info including image
+      // ✅ Redirect with TOKEN + all info
       const redirectUrl = `${process.env.FRONTEND_URL}/auth/success?name=${encodeURIComponent(
         user.name
-      )}&email=${encodeURIComponent(user.email)}&image=${encodeURIComponent(user.avatar || '')}`;
+      )}&email=${encodeURIComponent(user.email)}&image=${encodeURIComponent(user.avatar || '')}&token=${token}&role=${user.role}`;
 
       console.log('Redirecting to:', redirectUrl);
       return res.redirect(redirectUrl);
